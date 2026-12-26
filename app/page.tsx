@@ -361,6 +361,7 @@ function HomeContent() {
   if (view === 'presets') {
     return (
       <div className="min-h-screen bg-slate-50 dark:bg-slate-950 p-8">
+        <div className="max-w-6xl mx-auto">
         <header className="mb-8">
           <h1 className="text-3xl font-bold text-slate-900 dark:text-white flex items-center gap-3">
             <Folder className="w-8 h-8 text-blue-600 dark:text-blue-400" />
@@ -437,6 +438,7 @@ function HomeContent() {
             ))}
           </div>
         )}
+        </div>
       </div>
     );
   }
@@ -445,6 +447,7 @@ function HomeContent() {
   if (view === 'icons' && selectedPreset) {
     return (
       <div className="min-h-screen bg-slate-50 dark:bg-slate-950 p-8">
+        <div className="max-w-6xl mx-auto">
         <header className="mb-8 flex items-center justify-between">
           <div className="flex items-center gap-4">
             <button
@@ -516,6 +519,7 @@ function HomeContent() {
             ))}
           </div>
         )}
+        </div>
       </div>
     );
   }
@@ -525,7 +529,8 @@ function HomeContent() {
     return (
       <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
         {/* Header */}
-        <header className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-8 py-4 flex items-center justify-between">
+        <header className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-8 py-4">
+          <div className="max-w-6xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-4">
             <button
               onClick={() => setView('icons')}
@@ -539,10 +544,11 @@ function HomeContent() {
             AI Генератор
           </h1>
           <div className="w-32"></div>
+          </div>
         </header>
 
         <div className="p-8">
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-8 max-w-7xl mx-auto">
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-8 max-w-6xl mx-auto">
             {/* Left: Prompt & Editor */}
             <div className="space-y-6">
               {/* Prompt Section */}
@@ -756,7 +762,8 @@ function HomeContent() {
     return (
       <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
         {/* Header */}
-        <header className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-8 py-4 flex items-center justify-between">
+        <header className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-8 py-4">
+          <div className="max-w-6xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-4">
             <button
               onClick={() => {
@@ -775,10 +782,11 @@ function HomeContent() {
             Редагування іконки
           </h1>
           <div className="w-32"></div>
+          </div>
         </header>
 
         <div className="p-8">
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-8 max-w-7xl mx-auto">
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-8 max-w-6xl mx-auto">
             {/* Left: Name & SVG Editor */}
             <div className="space-y-6">
               {/* Name Input */}

@@ -26,6 +26,7 @@ export default async function PresetPage({ params }: PageProps) {
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 p-8">
+      <div className="max-w-6xl mx-auto">
       {/* Breadcrumb Navigation */}
       <nav className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400 mb-4">
         <Link href="/" className="flex items-center gap-1 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
@@ -87,6 +88,7 @@ export default async function PresetPage({ params }: PageProps) {
           ))}
         </div>
       )}
+      </div>
     </div>
   );
 }
