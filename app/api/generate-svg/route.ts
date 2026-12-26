@@ -1,18 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { Groq } from 'groq-sdk';
 
-const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
+const FREEAI_URL = 'https://www.freeai.com/api/v1/chat/completions';
+const FREEAI_MODEL = 'cheaperinference/beam-contributor';
 
 const SYSTEM_PROMPT = `You are an expert SVG icon designer specializing in clean, minimal vector icons.
+Return ONLY valid SVG code, no markdown, no explanations.
 
-CRITICAL RULES:
-1. Return ONLY the SVG code, no markdown, no explanations
-2. Use viewBox="0 0 24 24" 
-3. Use stroke="currentColor", fill="none"
-4. Use stroke-width="2", stroke-linecap="round", stroke-linejoin="round"
-5. Center all elements in the viewBox
-6. Use simple geometric shapes: circles, rects, paths, lines
-7. Keep coordinates within 0-24 range`;
+RULES:
+- viewBox="0 0 24 24", root attributes: fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+- Keep all coordinates inside 0-24 and center the drawing.
+- Use simple, recognizable silhouettes built from circles, rects, lines and paths.
+- Draw what the object actually looks like: a rocket has a pointed body and fins, a cup has a handle, a person has head and shoulders, a snake has a curved body. Avoid abstract symbols that could be mistaken for something else.
+- Short uppercase prompts like JS, TS, CSS, HTML or API are acronyms: draw a stroked rounded square badge (x=3 y=3 width=18 height=18 rx=3) with bold centered letters via <text x="12" y="15" text-anchor="middle" fill="currentColor" stroke="none" font-weight="700" font-family="sans-serif" font-size="...">TEXT</text>. Choose the font-size so the text fits inside the square: 2 letters -> 9, 3 letters -> 7, 4 letters -> 6.
+- No background, no extra decorations, no explanations.
+
+EXAMPLE (acronym badge):
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><text x="12" y="15" text-anchor="middle" fill="currentColor" stroke="none" font-weight="700" font-family="sans-serif" font-size="7">ABC</text></svg>
+
+EXAMPLE (object icon):
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h10v8a4 4 0 0 1-4 4h-2a4 4 0 0 1-4-4V8z"/><path d="M16 10h2a2 2 0 0 1 0 4h-2"/><path d="M8 3v2M12 3v2"/></svg>`;
 
 function enrichPrompt(userPrompt: string): string {
   const input = userPrompt.toLowerCase();
@@ -236,17 +242,35 @@ export async function POST(request: NextRequest) {
 
     const finalPrompt = enrichPrompt(prompt);
 
-    const response = await groq.chat.completions.create({
-      model: 'llama-3.3-70b-versatile',
-      messages: [
-        { role: 'system', content: SYSTEM_PROMPT },
-        { role: 'user', content: finalPrompt }
-      ],
-      temperature: 0.1,
-      max_tokens: 2000
+    const apiResponse = await fetch(FREEAI_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${process.env.FREEAI_API_KEY}`,
+      },
+      body: JSON.stringify({
+        model: FREEAI_MODEL,
+        messages: [
+          { role: 'system', content: SYSTEM_PROMPT },
+          { role: 'user', content: finalPrompt },
+        ],
+        temperature: 0.1,
+        max_tokens: 4000,
+        reasoning: { enabled: false },
+      }),
     });
 
-    let svgCode = response.choices[0]?.message?.content || '';
+    if (!apiResponse.ok) {
+      const errorText = await apiResponse.text();
+      console.error('FreeAI error:', apiResponse.status, errorText);
+      return NextResponse.json(
+        { error: 'Failed to generate SVG' },
+        { status: 500 }
+      );
+    }
+
+    const data = await apiResponse.json();
+    let svgCode = data.choices?.[0]?.message?.content || '';
     
     // Clean up the response - remove markdown code blocks if present
     svgCode = svgCode.replace(/```svg\n?/g, '').replace(/```\n?/g, '').trim();

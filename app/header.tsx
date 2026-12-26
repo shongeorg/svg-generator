@@ -29,7 +29,7 @@ function ThemeToggle() {
 export function Navbar() {
   return (
     <nav className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-8 py-3">
-      <div className="max-w-7xl mx-auto flex items-center justify-between">
+      <div className="max-w-6xl mx-auto flex items-center justify-between">
         <Link href="/" className="flex items-center gap-2 text-slate-900 dark:text-white font-bold text-lg hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
           <Wand2 className="w-6 h-6 text-purple-600 dark:text-purple-400" />
           AI SVG Generator

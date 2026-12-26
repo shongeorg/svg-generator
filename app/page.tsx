@@ -3,6 +3,7 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import { Link } from 'next-view-transitions';
 import { useSearchParams } from 'next/navigation';
+import SvgChat from '@/app/components/SvgChat';
 import { 
   Download, 
   Folder, 
@@ -314,8 +315,10 @@ function HomeContent() {
     // Replace currentColor with selected color
     finalSvg = finalSvg.replace(/currentColor/g, c);
     
-    // Update stroke-width
-    if (finalSvg.includes('stroke-width')) {
+    // Update stroke-width on the root svg only, so per-element widths in the SVG are preserved
+    if (/<svg\b[^>]*\bstroke-width="/.test(finalSvg)) {
+      finalSvg = finalSvg.replace(/(<svg\b[^>]*\bstroke-width=")[^"]*(")/, `$1${sw}$2`);
+    } else if (finalSvg.includes('stroke-width')) {
       finalSvg = finalSvg.replace(/stroke-width="[^"]*"/g, `stroke-width="${sw}"`);
     }
 
@@ -335,7 +338,9 @@ function HomeContent() {
     let finalSvg = svgCode;
     finalSvg = finalSvg.replace(/<svg/, `<svg width="${w}" height="${h}"`);
     finalSvg = finalSvg.replace(/currentColor/g, c);
-    if (finalSvg.includes('stroke-width')) {
+    if (/<svg\b[^>]*\bstroke-width="/.test(finalSvg)) {
+      finalSvg = finalSvg.replace(/(<svg\b[^>]*\bstroke-width=")[^"]*(")/, `$1${sw}$2`);
+    } else if (finalSvg.includes('stroke-width')) {
       finalSvg = finalSvg.replace(/stroke-width="[^"]*"/g, `stroke-width="${sw}"`);
     }
     return <div dangerouslySetInnerHTML={{ __html: finalSvg }} />;
@@ -563,6 +568,16 @@ function HomeContent() {
                   )}
                 </button>
               </section>
+
+              {/* Chat with AI */}
+              <SvgChat
+                svg={generatedSvg}
+                onSvgChange={(svg) => {
+                  setGeneratedSvg(svg);
+                  setEditedSvg(svg);
+                }}
+                placeholder="Опиши іконку або що змінити..."
+              />
 
               {/* Pre-made Icon Library */}
               <section className="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">

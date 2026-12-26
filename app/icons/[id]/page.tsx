@@ -10,7 +10,6 @@ import {
   Folder,
   Home,
   Trash2,
-  Save
 } from 'lucide-react';
 import ShareButton from '@/app/components/ShareButton';
 
@@ -37,13 +36,6 @@ export default function IconPage() {
   const [icon, setIcon] = useState<Icon | null>(null);
   const [preset, setPreset] = useState<Preset | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isEditing, setIsEditing] = useState(false);
-  const [editedSvg, setEditedSvg] = useState('');
-  const [editedName, setEditedName] = useState('');
-  const [width, setWidth] = useState(128);
-  const [height, setHeight] = useState(128);
-  const [color, setColor] = useState('#ef4444');
-  const [strokeWidth, setStrokeWidth] = useState(2);
 
   useEffect(() => {
     if (isNaN(iconId)) {
@@ -63,44 +55,10 @@ export default function IconPage() {
       const data = await response.json();
       setIcon(data.icon);
       setPreset(data.preset);
-      setEditedSvg(data.icon.svg_code);
-      setEditedName(data.icon.name);
-      setWidth(data.icon.width);
-      setHeight(data.icon.height);
-      setColor(data.icon.color);
-      setStrokeWidth(data.icon.stroke_width);
     } catch (error) {
       console.error('Error loading icon:', error);
     } finally {
       setIsLoading(false);
-    }
-  };
-
-  const updateIcon = async () => {
-    try {
-      const response = await fetch('/api/icons', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          id: iconId,
-          updates: {
-            name: editedName.trim(),
-            svg_code: editedSvg,
-            width,
-            height,
-            color,
-            stroke_width: strokeWidth
-          }
-        })
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        setIcon(data.icon);
-        setIsEditing(false);
-      }
-    } catch (error) {
-      console.error('Error updating icon:', error);
     }
   };
 
@@ -118,11 +76,13 @@ export default function IconPage() {
   const downloadSVG = () => {
     if (!icon) return;
 
-    let finalSvg = isEditing ? editedSvg : icon.svg_code;
-    finalSvg = finalSvg.replace(/<svg/, `<svg width="${width}" height="${height}"`);
-    finalSvg = finalSvg.replace(/currentColor/g, color);
-    if (finalSvg.includes('stroke-width')) {
-      finalSvg = finalSvg.replace(/stroke-width="[^"]*"/g, `stroke-width="${strokeWidth}"`);
+    let finalSvg = icon.svg_code;
+    finalSvg = finalSvg.replace(/<svg/, `<svg width="${icon.width}" height="${icon.height}"`);
+    finalSvg = finalSvg.replace(/currentColor/g, icon.color);
+    if (/<svg\b[^>]*\bstroke-width="/.test(finalSvg)) {
+      finalSvg = finalSvg.replace(/(<svg\b[^>]*\bstroke-width=")[^"]*(")/, `$1${icon.stroke_width}$2`);
+    } else if (finalSvg.includes('stroke-width')) {
+      finalSvg = finalSvg.replace(/stroke-width="[^"]*"/g, `stroke-width="${icon.stroke_width}"`);
     }
 
     const svgBlob = new Blob([finalSvg], { type: 'image/svg+xml;charset=utf-8' });
@@ -130,14 +90,12 @@ export default function IconPage() {
 
     const downloadLink = document.createElement('a');
     downloadLink.href = svgUrl;
-    downloadLink.download = `${icon.name}_${width}x${height}.svg`;
+    downloadLink.download = `${icon.name}_${icon.width}x${icon.height}.svg`;
     document.body.appendChild(downloadLink);
     downloadLink.click();
     document.body.removeChild(downloadLink);
     URL.revokeObjectURL(svgUrl);
   };
-
-
 
   if (isLoading) {
     return (
@@ -154,54 +112,56 @@ export default function IconPage() {
 
   const renderSvg = (svgCode: string) => {
     let finalSvg = svgCode;
-    finalSvg = finalSvg.replace(/<svg/, `<svg width="${width}" height="${height}"`);
-    finalSvg = finalSvg.replace(/currentColor/g, color);
-    if (finalSvg.includes('stroke-width')) {
-      finalSvg = finalSvg.replace(/stroke-width="[^"]*"/g, `stroke-width="${strokeWidth}"`);
+    finalSvg = finalSvg.replace(/<svg/, `<svg width="${icon.width}" height="${icon.height}"`);
+    finalSvg = finalSvg.replace(/currentColor/g, icon.color);
+    if (/<svg\b[^>]*\bstroke-width="/.test(finalSvg)) {
+      finalSvg = finalSvg.replace(/(<svg\b[^>]*\bstroke-width=")[^"]*(")/, `$1${icon.stroke_width}$2`);
+    } else if (finalSvg.includes('stroke-width')) {
+      finalSvg = finalSvg.replace(/stroke-width="[^"]*"/g, `stroke-width="${icon.stroke_width}"`);
     }
     return <div dangerouslySetInnerHTML={{ __html: finalSvg }} />;
   };
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 p-8">
-      {/* Breadcrumb Navigation */}
-      <nav className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400 mb-4">
-        <Link href="/" className="flex items-center gap-1 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
-          <Home className="w-4 h-4" />
-          Головна
-        </Link>
-        <ChevronRight className="w-4 h-4" />
-        <Link
-          href={`/presets/${preset.id}`}
-          className="flex items-center gap-1 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
-        >
-          <Folder className="w-4 h-4" />
-          {preset.name}
-        </Link>
-        <ChevronRight className="w-4 h-4" />
-        <span className="text-slate-900 dark:text-white font-medium">{icon.name}</span>
-      </nav>
-
-      <header className="mb-8 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setIsEditing(!isEditing)}
-            className="flex items-center gap-2 bg-green-600 text-white px-4 py-2 rounded-xl hover:bg-green-700 transition-colors"
-          >
-            <Edit3 className="w-4 h-4" />
-            {isEditing ? 'Скасувати' : 'Редагувати'}
-          </button>
-          {icon && <ShareButton title={icon.name} text={`Check out this ${icon.name} icon`} />}
-          <button
-            onClick={deleteIcon}
-            className="flex items-center gap-2 bg-red-600 text-white px-4 py-2 rounded-xl hover:bg-red-700 transition-colors"
-          >
-            <Trash2 className="w-4 h-4" />
-          </button>
-        </div>
-      </header>
-
       <div className="max-w-6xl mx-auto">
+        {/* Breadcrumb Navigation */}
+        <nav className="flex flex-wrap items-center gap-2 text-sm text-slate-500 dark:text-slate-400 mb-4">
+          <Link href="/" className="flex items-center gap-1 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+            <Home className="w-4 h-4" />
+            Головна
+          </Link>
+          <ChevronRight className="w-4 h-4" />
+          <Link
+            href={`/presets/${preset.id}`}
+            className="flex items-center gap-1 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+          >
+            <Folder className="w-4 h-4" />
+            {preset.name}
+          </Link>
+          <ChevronRight className="w-4 h-4" />
+          <span className="text-slate-900 dark:text-white font-medium">{icon.name}</span>
+        </nav>
+
+        <header className="mb-8 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href={`/icons/${iconId}/edit`}
+              className="flex items-center gap-2 bg-green-600 text-white px-4 py-2 rounded-xl hover:bg-green-700 transition-colors"
+            >
+              <Edit3 className="w-4 h-4" />
+              Редагувати
+            </Link>
+            <ShareButton title={icon.name} text={`Check out this ${icon.name} icon`} />
+            <button
+              onClick={deleteIcon}
+              className="flex items-center gap-2 bg-red-600 text-white px-4 py-4 rounded-xl hover:bg-red-700 transition-colors"
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          </div>
+        </header>
+
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {/* Preview */}
           <div className="bg-white dark:bg-slate-900 p-8 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
@@ -216,7 +176,7 @@ export default function IconPage() {
                 backgroundSize: '20px 20px'
               }}></div>
               <div className="transition-all duration-200">
-                {renderSvg(isEditing ? editedSvg : icon.svg_code)}
+                {renderSvg(icon.svg_code)}
               </div>
             </div>
 
@@ -224,94 +184,35 @@ export default function IconPage() {
               onClick={downloadSVG}
               className="w-full flex items-center justify-center gap-2 bg-blue-600 text-white py-4 rounded-xl hover:bg-blue-700 transition-colors font-semibold"
             >
-              <Download className="w-5 h-5" /> Скачати SVG ({width}x{height})
+              <Download className="w-5 h-5" /> Скачати SVG ({icon.width}x{icon.height})
             </button>
           </div>
 
-          {/* Settings & Editor */}
+          {/* Settings */}
           <div className="space-y-6">
-            {isEditing && (
-              <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
-                <h3 className="text-lg font-semibold mb-4 text-slate-900 dark:text-white">Назва</h3>
-                <input
-                  type="text"
-                  value={editedName}
-                  onChange={(e) => setEditedName(e.target.value)}
-                  className="w-full px-4 py-3 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl focus:ring-2 focus:ring-green-500 outline-none mb-4"
-                />
-                <h3 className="text-lg font-semibold mb-4 text-slate-900 dark:text-white">SVG Код</h3>
-                <textarea
-                  value={editedSvg}
-                  onChange={(e) => setEditedSvg(e.target.value)}
-                  className="w-full h-48 p-4 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl resize-none focus:ring-2 focus:ring-blue-500 outline-none font-mono text-sm"
-                />
-              </div>
-            )}
-
             <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
               <h3 className="text-lg font-semibold mb-4 text-slate-900 dark:text-white">Налаштування</h3>
-
-              <div className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-sm font-bold text-slate-700 dark:text-slate-300 uppercase">Ширина</label>
-                    <input
-                      type="range" min="16" max="512" value={width}
-                      onChange={(e) => setWidth(parseInt(e.target.value))}
-                      className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer accent-blue-600 mt-2"
-                    />
-                    <span className="text-sm font-mono text-blue-600 dark:text-blue-400">{width}px</span>
-                  </div>
-                  <div>
-                    <label className="text-sm font-bold text-slate-700 dark:text-slate-300 uppercase">Висота</label>
-                    <input
-                      type="range" min="16" max="512" value={height}
-                      onChange={(e) => setHeight(parseInt(e.target.value))}
-                      className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer accent-blue-600 mt-2"
-                    />
-                    <span className="text-sm font-mono text-blue-600 dark:text-blue-400">{height}px</span>
-                  </div>
+              <div className="space-y-3 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-slate-500 dark:text-slate-400">Ширина</span>
+                  <span className="font-mono text-slate-900 dark:text-white">{icon.width}px</span>
                 </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-sm font-bold text-slate-700 dark:text-slate-300 uppercase block mb-2">Колір</label>
-                    <div className="flex gap-2">
-                      <div className="relative w-10 h-10 rounded-lg border border-slate-200 dark:border-slate-700 overflow-hidden">
-                        <input
-                          type="color" value={color}
-                          onChange={(e) => setColor(e.target.value)}
-                          className="absolute inset-[-10px] w-[200%] h-[200%] cursor-pointer"
-                        />
-                      </div>
-                      <input
-                        type="text" value={color}
-                        onChange={(e) => setColor(e.target.value)}
-                        className="flex-1 text-sm p-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg font-mono uppercase text-slate-900 dark:text-white"
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <label className="text-sm font-bold text-slate-700 dark:text-slate-300 uppercase">Товщина</label>
-                    <input
-                      type="range" min="0.5" max="4" step="0.5" value={strokeWidth}
-                      onChange={(e) => setStrokeWidth(parseFloat(e.target.value))}
-                      className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer accent-blue-600 mt-2"
-                    />
-                    <span className="text-sm font-mono text-blue-600 dark:text-blue-400">{strokeWidth}</span>
-                  </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500 dark:text-slate-400">Висота</span>
+                  <span className="font-mono text-slate-900 dark:text-white">{icon.height}px</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-500 dark:text-slate-400">Колір</span>
+                  <span className="flex items-center gap-2 font-mono text-slate-900 dark:text-white">
+                    <span className="inline-block w-4 h-4 rounded border border-slate-300 dark:border-slate-600" style={{ backgroundColor: icon.color }} />
+                    {icon.color}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500 dark:text-slate-400">Товщина</span>
+                  <span className="font-mono text-slate-900 dark:text-white">{icon.stroke_width}</span>
                 </div>
               </div>
-
-              {isEditing && (
-                <button
-                  onClick={updateIcon}
-                  disabled={!editedName.trim()}
-                  className="w-full mt-6 flex items-center justify-center gap-2 bg-green-600 text-white py-3 rounded-xl hover:bg-green-700 transition-colors disabled:opacity-50 font-semibold"
-                >
-                  <Save className="w-5 h-5" /> Зберегти зміни
-                </button>
-              )}
             </div>
           </div>
         </div>
